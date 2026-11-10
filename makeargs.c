@@ -655,7 +655,10 @@ MAKEARGS_DEF void _makeargs_build_deps(const size_t deps_count,
 
 			if (t->output[0] == '\0' ||
 					MAKEARGS_GLOBMATCH(deps[i], t->output, 0) != 0 ||
-					!_makeargs_build_out(t->output, t->deps_count, t->deps))
+					(_stack_contains(t->output, makeargs_assumed_old,
+													 makeargs_assumed_old_count) &&
+					 !_stack_contains(t->output, makeargs_assumed_new,
+														makeargs_assumed_new_count)))
 			{
 				continue;
 			}
@@ -685,7 +688,12 @@ MAKEARGS_DEF void _makeargs_build_deps(const size_t deps_count,
 					__func__);
 			makeargs_deps_stack[makeargs_deps_depth++] = t->output;
 			_makeargs_build_deps(t->deps_count, t->deps);
-			MAKEARGS_TARGET_CALL(t)
+
+			if (_makeargs_build_out(t->output, t->deps_count, t->deps))
+			{
+				MAKEARGS_TARGET_CALL(t)
+			}
+
 			makeargs_deps_depth--;
 			t->_visited = false;
 		}

@@ -1,0 +1,12 @@
+builds everything:
+low()
+mid()
+top()
+everything is built (does nothing):
+in.txt was touched (rebuilds the whole chain):
+low()
+mid()
+top()
+low.txt was touched (rebuilds from mid):
+mid()
+top()
