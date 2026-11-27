@@ -34,5 +34,6 @@ gcc -o build build.c
 To check formatting and run all the tests:
 
 ```sh
+git submodule update --init bt
 .githooks/pre-commit
 ```

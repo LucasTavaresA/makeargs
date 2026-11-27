@@ -1,14 +1,13 @@
 #define MAKEARGS_IMPLEMENTATION
 #include "../../makeargs.c"
+#define BT_IMPLEMENTATION
+#include "../../bt/bt.c"
 
 #define OUT "output"
 
 void snap()
 {
-	char cmd[1024];
-	snprintf(cmd, sizeof(cmd), "%s foo > " OUT " 2>&1", makeargs_get("self"));
-	system(cmd);
-
+	BT_RUNF("%s foo > " OUT " 2>&1", makeargs_get("self"));
 	system("diff " OUT " expected");
 }
 

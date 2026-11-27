@@ -1,6 +1,8 @@
 // tests if -o <file> is making exceptions properly, even with `-B` to always build
 #define MAKEARGS_IMPLEMENTATION
 #include "../../makeargs.c"
+#define BT_IMPLEMENTATION
+#include "../../bt/bt.c"
 
 void all()
 {
@@ -30,34 +32,16 @@ void out3()
 
 void snap()
 {
-	{
-		system("rm -f out1.txt");
+	system("rm -f out1.txt");
+	BT_RUNF("%s -B -o out1.txt all > " OUT " 2>&1", makeargs_get("self"));
 
-		char cmd[1024];
-		snprintf(cmd, sizeof(cmd), "%s -B -o out1.txt all > " OUT " 2>&1",
-						 makeargs_get("self"));
-		system(cmd);
-	}
+	system("rm -f out1.txt");
+	BT_RUNF("%s -B -o out1.txt -W out1.txt all >> " OUT " 2>&1",
+					makeargs_get("self"));
 
-	{
-		system("rm -f out1.txt");
-
-		char cmd[1024];
-		snprintf(cmd, sizeof(cmd),
-						 "%s -B -o out1.txt -W out1.txt all >> " OUT " 2>&1",
-						 makeargs_get("self"));
-		system(cmd);
-	}
-
-	{
-		system("rm -f out1.txt");
-
-		char cmd[1024];
-		snprintf(cmd, sizeof(cmd),
-						 "%s -B -W out1.txt -o out1.txt all >> " OUT " 2>&1",
-						 makeargs_get("self"));
-		system(cmd);
-	}
+	system("rm -f out1.txt");
+	BT_RUNF("%s -B -W out1.txt -o out1.txt all >> " OUT " 2>&1",
+					makeargs_get("self"));
 
 	system("diff " OUT " expected");
 }

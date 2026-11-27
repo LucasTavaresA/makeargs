@@ -1,5 +1,7 @@
 #define MAKEARGS_IMPLEMENTATION
 #include "../../makeargs.c"
+#define BT_IMPLEMENTATION
+#include "../../bt/bt.c"
 
 #define OUT "output"
 
@@ -24,26 +26,9 @@ void flag()
 
 void snap()
 {
-	{
-		char cmd[1024];
-		snprintf(cmd, sizeof(cmd), "%s setname > " OUT " 2>&1",
-						 makeargs_get("self"));
-		system(cmd);
-	}
-
-	{
-		char cmd[1024];
-		snprintf(cmd, sizeof(cmd), "%s argname >> " OUT " 2>&1",
-						 makeargs_get("self"));
-		system(cmd);
-	}
-
-	{
-		char cmd[1024];
-		snprintf(cmd, sizeof(cmd), "%s flag >> " OUT " 2>&1", makeargs_get("self"));
-		system(cmd);
-	}
-
+	BT_RUNF("%s setname > " OUT " 2>&1", makeargs_get("self"));
+	BT_RUNF("%s argname >> " OUT " 2>&1", makeargs_get("self"));
+	BT_RUNF("%s flag >> " OUT " 2>&1", makeargs_get("self"));
 	system("diff " OUT " expected");
 }
 

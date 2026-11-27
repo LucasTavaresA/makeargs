@@ -1,17 +1,15 @@
 #define MAKEARGS_MAX_VARS 3
 #define MAKEARGS_IMPLEMENTATION
 #include "../../makeargs.c"
+#define BT_IMPLEMENTATION
+#include "../../bt/bt.c"
 
 #define OUT "output"
 
 void snap()
 {
-	char cmd[1024];
-	snprintf(cmd, sizeof(cmd),
-					 "%s ONE=one TWO=two THREE=three FOUR=four > " OUT " 2>&1",
-					 makeargs_get("self"));
-	system(cmd);
-
+	BT_RUNF("%s ONE=one TWO=two THREE=three FOUR=four > " OUT " 2>&1",
+					makeargs_get("self"));
 	system("diff " OUT " expected");
 }
 

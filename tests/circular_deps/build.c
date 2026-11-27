@@ -1,5 +1,7 @@
 #define MAKEARGS_IMPLEMENTATION
 #include "../../makeargs.c"
+#define BT_IMPLEMENTATION
+#include "../../bt/bt.c"
 
 void builda() {}
 void buildb() {}
@@ -9,27 +11,9 @@ void buildc() {}
 
 void snap()
 {
-	{
-		char cmd[1024];
-		snprintf(cmd, sizeof(cmd), "%s builda > " OUT " 2>&1",
-						 makeargs_get("self"));
-		system(cmd);
-	}
-
-	{
-		char cmd[1024];
-		snprintf(cmd, sizeof(cmd), "%s buildb >> " OUT " 2>&1",
-						 makeargs_get("self"));
-		system(cmd);
-	}
-
-	{
-		char cmd[1024];
-		snprintf(cmd, sizeof(cmd), "%s buildc >> " OUT " 2>&1",
-						 makeargs_get("self"));
-		system(cmd);
-	}
-
+	BT_RUNF("%s builda > " OUT " 2>&1", makeargs_get("self"));
+	BT_RUNF("%s buildb >> " OUT " 2>&1", makeargs_get("self"));
+	BT_RUNF("%s buildc >> " OUT " 2>&1", makeargs_get("self"));
 	system("diff " OUT " expected");
 }
 

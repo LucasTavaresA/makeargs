@@ -3,6 +3,8 @@
 
 #define MAKEARGS_IMPLEMENTATION
 #include "../../makeargs.c"
+#define BT_IMPLEMENTATION
+#include "../../bt/bt.c"
 
 void low()
 {
@@ -21,42 +23,31 @@ void top()
 
 #define OUT "output"
 
+void build_top()
+{
+	BT_RUNF("%s top >> " OUT " 2>&1", makeargs_get("self"));
+}
+
 void snap()
 {
 	system("rm -f low.txt mid.txt top.txt " OUT);
 	system("touch " OUT);
 
-	{
-		system("printf 'builds everything:\n' >>" OUT);
-		char cmd[1024];
-		snprintf(cmd, sizeof(cmd), "%s top >> " OUT " 2>&1", makeargs_get("self"));
-		system(cmd);
-	}
+	system("printf 'builds everything:\n' >>" OUT);
+	build_top();
 
-	{
-		system("printf 'everything is built (does nothing):\n' >>" OUT);
-		char cmd[1024];
-		snprintf(cmd, sizeof(cmd), "%s top >> " OUT " 2>&1", makeargs_get("self"));
-		system(cmd);
-	}
+	system("printf 'everything is built (does nothing):\n' >>" OUT);
+	build_top();
 
 	sleep(1);
 	system("touch in.txt");
-	{
-		system("printf 'in.txt was touched (rebuilds the whole chain):\n' >>" OUT);
-		char cmd[1024];
-		snprintf(cmd, sizeof(cmd), "%s top >> " OUT " 2>&1", makeargs_get("self"));
-		system(cmd);
-	}
+	system("printf 'in.txt was touched (rebuilds the whole chain):\n' >>" OUT);
+	build_top();
 
 	sleep(1);
 	system("touch low.txt");
-	{
-		system("printf 'low.txt was touched (rebuilds from mid):\n' >>" OUT);
-		char cmd[1024];
-		snprintf(cmd, sizeof(cmd), "%s top >> " OUT " 2>&1", makeargs_get("self"));
-		system(cmd);
-	}
+	system("printf 'low.txt was touched (rebuilds from mid):\n' >>" OUT);
+	build_top();
 
 	system("diff " OUT " expected");
 }
