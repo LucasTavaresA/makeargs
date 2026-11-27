@@ -11,9 +11,10 @@ Makefile-like single-header library for building projects with C.
 
 ## Usage
 
-Check [build.c](./build.c) for an simple example.
+Check [example/build.c](./example/build.c) for an simple example.
 
 ```sh
+cd example
 gcc -o build build.c
 ./build
 ```

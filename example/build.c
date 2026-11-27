@@ -1,9 +1,9 @@
 #define MAKEARGS_IMPLEMENTATION
-#include "makeargs.c"
+#include "../makeargs.c"
 
 void format(void)
 {
-	system("clang-format -i ./*.c ./tests/**/*.c");
+	system("clang-format -i ./*.c");
 }
 
 void clean(void)
