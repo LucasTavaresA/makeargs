@@ -85,7 +85,7 @@ MAKEARGS_DEF size_t makeargs_set_vars(const size_t argc, const char** argv);
 MAKEARGS_DEF size_t makeargs_run_targets(const size_t argc, const char** argv);
 
 #ifdef __clang__
-#	define _MAKEARGS_IGNORE_INIT_OVERRIDES(...)                         \
+#	define MAKEARGS__IGNORE_INIT_OVERRIDES(...)                         \
 		do                                                                 \
 		{                                                                  \
 			_Pragma("clang diagnostic push");                                \
@@ -94,7 +94,7 @@ MAKEARGS_DEF size_t makeargs_run_targets(const size_t argc, const char** argv);
 			_Pragma("clang diagnostic pop");                                 \
 		} while (0)
 #elif defined(__GNUC__)
-#	define _MAKEARGS_IGNORE_INIT_OVERRIDES(...)               \
+#	define MAKEARGS__IGNORE_INIT_OVERRIDES(...)               \
 		do                                                       \
 		{                                                        \
 			_Pragma("GCC diagnostic push");                        \
@@ -103,25 +103,25 @@ MAKEARGS_DEF size_t makeargs_run_targets(const size_t argc, const char** argv);
 			_Pragma("GCC diagnostic pop");                         \
 		} while (0)
 #else
-#	define _MAKEARGS_IGNORE_INIT_OVERRIDES(...) __VA_ARGS__
+#	define MAKEARGS__IGNORE_INIT_OVERRIDES(...) __VA_ARGS__
 #endif
 
 /// Adds a target.
 /// First argument is the target function.
-/// The rest is put inside a compound literal to construct a _makeargs_target_t.
+/// The rest is put inside a compound literal to construct a makeargs__target_t.
 ///
 /// You can override the default values like this:
 ///
 /// makeargs_add_target(target_func, .output = "foo.o", .description = "bar").
 #define makeargs_add_target(target, ...)                            \
-	_MAKEARGS_IGNORE_INIT_OVERRIDES(                                  \
-			_makeargs_add_target((_makeargs_target_t){.name = #target,    \
+	MAKEARGS__IGNORE_INIT_OVERRIDES(                                  \
+			makeargs__add_target((makeargs__target_t){.name = #target,    \
 																								.function = target, \
 																								.description = "",  \
 																								.output = "",       \
 																								.deps_count = 0,    \
 																								.deps = {NULL},     \
-																								._visited = false,  \
+																								.visited = false,   \
 																								__VA_ARGS__}))
 
 #ifdef MAKEARGS_IMPLEMENTATION
@@ -210,7 +210,7 @@ MAKEARGS_DEF size_t makeargs_run_targets(const size_t argc, const char** argv);
 
 typedef struct
 {
-	enum _makeargs_color_e
+	enum makeargs__color_e
 	{
 		MAKEARGS_COLOR_AUTO,
 		MAKEARGS_COLOR_ON,
@@ -224,7 +224,7 @@ static makeargs_color_t makeargs_color = {MAKEARGS_COLOR_OFF};
 #	else
 static makeargs_color_t makeargs_color = {MAKEARGS_COLOR_AUTO};
 
-MAKEARGS_DEF bool _makeargs_use_color(void)
+MAKEARGS_DEF bool makeargs__use_color(void)
 {
 	if (makeargs_color.state == MAKEARGS_COLOR_AUTO)
 	{
@@ -238,7 +238,7 @@ MAKEARGS_DEF bool _makeargs_use_color(void)
 }
 
 #		define MAKEARGS_COLOR_STR(color, str) \
-			(_makeargs_use_color() ? color str MAKEARGS_TERM_RESET : str)
+			(makeargs__use_color() ? color str MAKEARGS_TERM_RESET : str)
 #	endif
 
 #	define MAKEARGS_PRINT(...)          \
@@ -379,32 +379,32 @@ typedef struct
 	const char* output;
 	size_t deps_count;
 	const char* deps[MAKEARGS_MAX_VARS];
-	bool _visited;
-} _makeargs_target_t;
+	bool visited;
+} makeargs__target_t;
 
 /// Helper macro to define dependencies inside makeargs_add_target().
 #	define MAKEARGS_DEPS(...)                                             \
 		.deps_count = MAKEARGS_ARGS_ARRAY_COUNTOF(const char*, __VA_ARGS__), \
 		.deps = {__VA_ARGS__}
 
-static _makeargs_target_t _makeargs_targets[MAKEARGS_MAX_VARS];
-static size_t _makeargs_targets_count = 0;
+static makeargs__target_t makeargs__targets[MAKEARGS_MAX_VARS];
+static size_t makeargs__targets_count = 0;
 
-MAKEARGS_DEF void _makeargs_add_target(_makeargs_target_t target)
+MAKEARGS_DEF void makeargs__add_target(makeargs__target_t target)
 {
 	MAKEARGS_ASSERT(
-			MAKEARGS_EXIT_CONFIG, _makeargs_targets_count < MAKEARGS_MAX_VARS,
+			MAKEARGS_EXIT_CONFIG, makeargs__targets_count < MAKEARGS_MAX_VARS,
 			"%s: too many targets, increase MAKEARGS_MAX_VARS!", __func__);
 
-	for (size_t i = 0; i < _makeargs_targets_count; i++)
+	for (size_t i = 0; i < makeargs__targets_count; i++)
 	{
 		MAKEARGS_ASSERT(
 				MAKEARGS_EXIT_CONFIG,
-				MAKEARGS_STRCMP(_makeargs_targets[i].name, target.name) != 0,
+				MAKEARGS_STRCMP(makeargs__targets[i].name, target.name) != 0,
 				"%s: target '%s' is already defined!", __func__, target.name);
 	}
 
-	_makeargs_targets[_makeargs_targets_count++] = target;
+	makeargs__targets[makeargs__targets_count++] = target;
 }
 
 MAKEARGS_DEF void makeargs_help(const char* argv0)
@@ -412,29 +412,29 @@ MAKEARGS_DEF void makeargs_help(const char* argv0)
 	MAKEARGS_MSG("Usage: %s [", argv0);
 	const char* sep = "";
 
-	for (size_t i = 0; i < _makeargs_targets_count; i++)
+	for (size_t i = 0; i < makeargs__targets_count; i++)
 	{
-		MAKEARGS_MSG("%s%s", sep, _makeargs_targets[i].name);
+		MAKEARGS_MSG("%s%s", sep, makeargs__targets[i].name);
 		sep = "|";
 	}
 
 	MAKEARGS_MSG("]\n");
 
-	for (size_t i = 0; i < _makeargs_targets_count; i++)
+	for (size_t i = 0; i < makeargs__targets_count; i++)
 	{
-		MAKEARGS_MSG("  %-30s %s\n", _makeargs_targets[i].name,
-								 _makeargs_targets[i].description);
+		MAKEARGS_MSG("  %-30s %s\n", makeargs__targets[i].name,
+								 makeargs__targets[i].description);
 	}
 
 	MAKEARGS_MSG("\nFlags:\n");
 #	define MAKEARGS_FLAG_DESCRIBE(description, usage) \
 		MAKEARGS_MSG("  %-30s %s\n", usage, description);
 
-#	define MAKEARGS_FLAG_LIST(_, description, usage, ...) \
+#	define MAKEARGS_FLAG_LIST(list, description, usage, ...) \
 		MAKEARGS_FLAG_DESCRIBE(description, usage)
-#	define MAKEARGS_FLAG_BOOL(_, description, usage, ...) \
+#	define MAKEARGS_FLAG_BOOL(var, description, usage, ...) \
 		MAKEARGS_FLAG_DESCRIBE(description, usage)
-#	define MAKEARGS_FLAG_FUNC(_, description, usage, ...) \
+#	define MAKEARGS_FLAG_FUNC(func, description, usage, ...) \
 		MAKEARGS_FLAG_DESCRIBE(description, usage)
 #	define MAKEARGS_FLAG_SET(var, value, description, usage, ...) \
 		MAKEARGS_FLAG_DESCRIBE(description, usage)
@@ -450,9 +450,9 @@ MAKEARGS_DEF void makeargs_help(const char* argv0)
 
 MAKEARGS_DEF void makeargs_list(void)
 {
-	for (size_t i = 0; i < _makeargs_targets_count; i++)
+	for (size_t i = 0; i < makeargs__targets_count; i++)
 	{
-		_makeargs_target_t* t = &_makeargs_targets[i];
+		makeargs__target_t* t = &makeargs__targets[i];
 		MAKEARGS_MSG("%s:\n", t->name);
 
 		if (t->description != NULL && t->description[0] != '\0')
@@ -567,9 +567,9 @@ MAKEARGS_DEF void makeargs_getenv(void)
 	}
 }
 
-MAKEARGS_DEF bool _stack_contains(const char* str,
-																	const char** strs,
-																	const size_t amount)
+MAKEARGS_DEF bool makeargs__stack_contains(const char* str,
+																					 const char** strs,
+																					 const size_t amount)
 {
 	for (size_t i = 0; i < amount; i++)
 	{
@@ -582,9 +582,9 @@ MAKEARGS_DEF bool _stack_contains(const char* str,
 	return false;
 }
 
-MAKEARGS_DEF bool _array_contains(const char* str,
-																	const size_t count,
-																	const char* const array[])
+MAKEARGS_DEF bool makeargs__array_contains(const char* str,
+																					 const size_t count,
+																					 const char* const array[])
 {
 	for (size_t i = 0; i < count; i++)
 	{
@@ -605,8 +605,8 @@ typedef struct
 	char** gl_pathv;
 } glob_t;
 
-MAKEARGS_DEF glob_t _glob_from_strs(const size_t amount,
-																		const char* const* strs)
+MAKEARGS_DEF glob_t makeargs__glob_from_strs(const size_t amount,
+																						 const char* const* strs)
 {
 	for (size_t i = 0; i < amount; i++)
 	{
@@ -629,8 +629,8 @@ MAKEARGS_DEF glob_t _glob_from_strs(const size_t amount,
 
 #		define globfree(...)
 #	else
-MAKEARGS_DEF glob_t _glob_from_strs(const size_t amount,
-																		const char* const* strs)
+MAKEARGS_DEF glob_t makeargs__glob_from_strs(const size_t amount,
+																						 const char* const* strs)
 {
 	glob_t buf = {0};
 
@@ -644,22 +644,24 @@ MAKEARGS_DEF glob_t _glob_from_strs(const size_t amount,
 }
 #	endif
 
-MAKEARGS_DEF bool _makeargs_build_out(const char* output,
+MAKEARGS_DEF bool makeargs__build_out(const char* output,
 																			const size_t deps_count,
 																			const char* const deps[])
 {
 	if (output[0] == '\0' ||
-			_stack_contains(output, makeargs_assumed_new, makeargs_assumed_new_count))
+			makeargs__stack_contains(output, makeargs_assumed_new,
+															 makeargs_assumed_new_count))
 	{
 		return true;
 	}
 
-	if (_stack_contains(output, makeargs_assumed_old, makeargs_assumed_old_count))
+	if (makeargs__stack_contains(output, makeargs_assumed_old,
+															 makeargs_assumed_old_count))
 	{
 		return false;
 	}
 
-	glob_t glob = _glob_from_strs(deps_count, deps);
+	glob_t glob = makeargs__glob_from_strs(deps_count, deps);
 
 	bool result = (makeargs_always_run ||
 								 makeargs_needs_rebuild(output, glob.gl_pathc,
@@ -669,7 +671,7 @@ MAKEARGS_DEF bool _makeargs_build_out(const char* output,
 	return result;
 }
 
-MAKEARGS_DEF void _makeargs_build_deps(const size_t deps_count,
+MAKEARGS_DEF void makeargs__build_deps(const size_t deps_count,
 																			 const char* const deps[])
 {
 	static const char* makeargs_deps_stack[MAKEARGS_MAX_VARS];
@@ -677,21 +679,21 @@ MAKEARGS_DEF void _makeargs_build_deps(const size_t deps_count,
 
 	for (size_t i = 0; i < deps_count; ++i)
 	{
-		for (size_t j = 0; j < _makeargs_targets_count; ++j)
+		for (size_t j = 0; j < makeargs__targets_count; ++j)
 		{
-			_makeargs_target_t* t = &_makeargs_targets[j];
+			makeargs__target_t* t = &makeargs__targets[j];
 
 			if (t->output[0] == '\0' ||
 					MAKEARGS_GLOBMATCH(deps[i], t->output, 0) != 0 ||
-					(_stack_contains(t->output, makeargs_assumed_old,
-													 makeargs_assumed_old_count) &&
-					 !_stack_contains(t->output, makeargs_assumed_new,
-														makeargs_assumed_new_count)))
+					(makeargs__stack_contains(t->output, makeargs_assumed_old,
+																		makeargs_assumed_old_count) &&
+					 !makeargs__stack_contains(t->output, makeargs_assumed_new,
+																		 makeargs_assumed_new_count)))
 			{
 				continue;
 			}
 
-			if (t->_visited)
+			if (t->visited)
 			{
 				MAKEARGS_PRINT(
 						MAKEARGS_STDERR,
@@ -709,21 +711,21 @@ MAKEARGS_DEF void _makeargs_build_deps(const size_t deps_count,
 				MAKEARGS_HALT(MAKEARGS_EXIT_CONFIG, "%s", t->output);
 			}
 
-			t->_visited = true;
+			t->visited = true;
 			MAKEARGS_ASSERT(
 					MAKEARGS_EXIT_CONFIG, makeargs_deps_depth < MAKEARGS_MAX_VARS,
 					"%s: too many nested dependencies, increase MAKEARGS_MAX_VARS!",
 					__func__);
 			makeargs_deps_stack[makeargs_deps_depth++] = t->output;
-			_makeargs_build_deps(t->deps_count, t->deps);
+			makeargs__build_deps(t->deps_count, t->deps);
 
-			if (_makeargs_build_out(t->output, t->deps_count, t->deps))
+			if (makeargs__build_out(t->output, t->deps_count, t->deps))
 			{
 				MAKEARGS_TARGET_CALL(t)
 			}
 
 			makeargs_deps_depth--;
-			t->_visited = false;
+			t->visited = false;
 		}
 	}
 }
@@ -769,15 +771,16 @@ MAKEARGS_DEF bool makeargs_needs_rebuild(const char* output,
 }
 
 // NOTE(LucasTA): annoying macro to skip the next argument on list flags
-MAKEARGS_DEF void _makeargs_skip_if_list_flag(const char** argv, size_t* i)
+MAKEARGS_DEF void makeargs__skip_if_list_flag(const char** argv, size_t* i)
 {
 #	define MAKEARGS_FLAG_BOOL(...)
 #	define MAKEARGS_FLAG_FUNC(...)
 #	define MAKEARGS_FLAG_SET(...)
-#	define MAKEARGS_FLAG_LIST(list, description, usage, ...)                    \
-		else if (_array_contains(argv[*i], MAKEARGS_PARAM_STR_ARRAY(__VA_ARGS__))) \
-		{                                                                          \
-			(*i)++;                                                                  \
+#	define MAKEARGS_FLAG_LIST(list, description, usage, ...)                   \
+		else if (makeargs__array_contains(argv[*i],                               \
+																			MAKEARGS_PARAM_STR_ARRAY(__VA_ARGS__))) \
+		{                                                                         \
+			(*i)++;                                                                 \
 		}
 
 	if (0)
@@ -785,8 +788,8 @@ MAKEARGS_DEF void _makeargs_skip_if_list_flag(const char** argv, size_t* i)
 	}
 	MAKEARGS_FLAGS
 	MAKEARGS_CUSTOM_FLAGS
-#	undef MAKEARGS_FLAG_BOOL
 #	undef MAKEARGS_FLAG_FUNC
+#	undef MAKEARGS_FLAG_BOOL
 #	undef MAKEARGS_FLAG_LIST
 #	undef MAKEARGS_FLAG_SET
 }
@@ -807,23 +810,27 @@ MAKEARGS_DEF size_t makeargs_set_flags(const size_t argc, const char** argv)
 			MAKEARGS_DEFAULT_TARGET(argv[0]);
 			MAKEARGS_EXIT(MAKEARGS_EXIT_OK);
 		}
-#	define MAKEARGS_FLAG_FUNC(func, description, _, ...)                       \
-		else if (_array_contains(argv[i], MAKEARGS_PARAM_STR_ARRAY(__VA_ARGS__))) \
+#	define MAKEARGS_FLAG_FUNC(func, description, usage, ...)                   \
+		else if (makeargs__array_contains(argv[i],                                \
+																			MAKEARGS_PARAM_STR_ARRAY(__VA_ARGS__))) \
 		{                                                                         \
-			makeargs_list();                                                        \
+			func();                                                                 \
 		}
 #	define MAKEARGS_FLAG_SET(var, value, description, usage, ...)              \
-		else if (_array_contains(argv[i], MAKEARGS_PARAM_STR_ARRAY(__VA_ARGS__))) \
+		else if (makeargs__array_contains(argv[i],                                \
+																			MAKEARGS_PARAM_STR_ARRAY(__VA_ARGS__))) \
 		{                                                                         \
 			var = value;                                                            \
 		}
-#	define MAKEARGS_FLAG_BOOL(var, description, _, ...)                        \
-		else if (_array_contains(argv[i], MAKEARGS_PARAM_STR_ARRAY(__VA_ARGS__))) \
+#	define MAKEARGS_FLAG_BOOL(var, description, usage, ...)                    \
+		else if (makeargs__array_contains(argv[i],                                \
+																			MAKEARGS_PARAM_STR_ARRAY(__VA_ARGS__))) \
 		{                                                                         \
 			var = true;                                                             \
 		}
 #	define MAKEARGS_FLAG_LIST(list, description, usage, ...)                   \
-		else if (_array_contains(argv[i], MAKEARGS_PARAM_STR_ARRAY(__VA_ARGS__))) \
+		else if (makeargs__array_contains(argv[i],                                \
+																			MAKEARGS_PARAM_STR_ARRAY(__VA_ARGS__))) \
 		{                                                                         \
 			MAKEARGS_ASSERT(MAKEARGS_EXIT_CONFIG, list##_count < MAKEARGS_MAX_VARS, \
 											"%s: too many files %s, increase MAKEARGS_MAX_VARS!",   \
@@ -846,8 +853,8 @@ MAKEARGS_DEF size_t makeargs_set_flags(const size_t argc, const char** argv)
 			MAKEARGS_DEFAULT_TARGET(argv[0]);
 			MAKEARGS_EXIT(MAKEARGS_EXIT_USAGE);
 		}
-#	undef MAKEARGS_FLAG_BOOL
 #	undef MAKEARGS_FLAG_FUNC
+#	undef MAKEARGS_FLAG_BOOL
 #	undef MAKEARGS_FLAG_LIST
 #	undef MAKEARGS_FLAG_SET
 		i++;
@@ -868,7 +875,7 @@ MAKEARGS_DEF size_t makeargs_set_vars(const size_t argc, const char** argv)
 		}
 		else if (argv[i][0] == '-')
 		{
-			_makeargs_skip_if_list_flag(argv, &i);
+			makeargs__skip_if_list_flag(argv, &i);
 			i++;
 			continue;
 		}
@@ -902,16 +909,16 @@ MAKEARGS_DEF size_t makeargs_run_targets(const size_t argc, const char** argv)
 		}
 		else if (eq_pos != NULL || argv[i][0] == '-')
 		{
-			_makeargs_skip_if_list_flag(argv, &i);
+			makeargs__skip_if_list_flag(argv, &i);
 			i++;
 			continue;
 		}
 
 		bool found = false;
 
-		for (size_t j = 0; j < _makeargs_targets_count; ++j)
+		for (size_t j = 0; j < makeargs__targets_count; ++j)
 		{
-			_makeargs_target_t* t = &_makeargs_targets[j];
+			makeargs__target_t* t = &makeargs__targets[j];
 
 			if (MAKEARGS_STRCMP(argv[i], t->name) != 0)
 			{
@@ -920,10 +927,10 @@ MAKEARGS_DEF size_t makeargs_run_targets(const size_t argc, const char** argv)
 
 			found = true;
 
-			_makeargs_build_deps(t->deps_count, t->deps);
+			makeargs__build_deps(t->deps_count, t->deps);
 
 			if (t->output[0] == '\0' ||
-					_makeargs_build_out(t->output, t->deps_count, t->deps))
+					makeargs__build_out(t->output, t->deps_count, t->deps))
 			{
 				MAKEARGS_TARGET_CALL(t)
 			}
