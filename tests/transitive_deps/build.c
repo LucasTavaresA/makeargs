@@ -65,7 +65,7 @@ int main(const int argc, const char** argv)
 	makeargs_add_target(low, .output = "low.txt", MAKEARGS_DEPS("in.txt"));
 	makeargs_add_target(snap, .description = "saves test output");
 	makeargs_add_target(save, .description = "saves output to expected");
-	makeargs_nocolor = 1;
+	makeargs_color.state = MAKEARGS_COLOR_OFF;
 	makeargs_set("self", argv[0]);
 
 	MAKEARGS(argc, argv);

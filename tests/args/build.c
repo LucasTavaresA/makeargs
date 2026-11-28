@@ -76,7 +76,7 @@ int main(int argc, const char** argv)
 	makeargs_add_target(build, .description = "builds main", .output = "main",
 											MAKEARGS_DEPS("main.c", "common.c"));
 	makeargs_add_target(run, .description = "calls build", MAKEARGS_DEPS("main"));
-	makeargs_nocolor = 1;
+	makeargs_color.state = MAKEARGS_COLOR_OFF;
 
 	if (argc > 1 && strcmp(argv[1], "save") == 0)
 	{

@@ -23,7 +23,7 @@ int main(const int argc, const char** argv)
 {
 	makeargs_add_target(snap);
 	makeargs_add_target(save);
-	makeargs_nocolor = 1;
+	makeargs_color.state = MAKEARGS_COLOR_OFF;
 	makeargs_set("self", argv[0]);
 
 	makeargs_set_vars(argc, argv);

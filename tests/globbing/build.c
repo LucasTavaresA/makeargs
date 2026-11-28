@@ -72,7 +72,7 @@ int main(const int argc, const char** argv)
 	makeargs_add_target(build, .output = "main", MAKEARGS_DEPS(O_FILES));
 	makeargs_add_target(snap);
 	makeargs_add_target(save);
-	makeargs_nocolor = 1;
+	makeargs_color.state = MAKEARGS_COLOR_OFF;
 	makeargs_set("self", argv[0]);
 
 	MAKEARGS(argc, argv);

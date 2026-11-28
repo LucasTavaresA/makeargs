@@ -144,6 +144,7 @@ MAKEARGS_DEF size_t makeargs_run_targets(const size_t argc, const char** argv);
 /// MAKEARGS_FLAG_FUNC(func, description, usage, flags...)
 /// MAKEARGS_FLAG_BOOL(var, description, usage, flags...)
 /// MAKEARGS_FLAG_LIST(list, description, usage, flags...)
+/// MAKEARGS_FLAG_SET(var, value, description, usage, flags...)
 #	ifndef MAKEARGS_FLAGS
 #		define MAKEARGS_FLAGS                                                     \
 			MAKEARGS_FLAG_BOOL(makeargs_dry_run, "print without running anything",   \
@@ -159,14 +160,16 @@ MAKEARGS_DEF size_t makeargs_run_targets(const size_t argc, const char** argv);
 			MAKEARGS_FLAG_FUNC(makeargs_list,                                        \
 												 "List all targets and their information",             \
 												 "-l|--list", "-l", "--list")                          \
-			MAKEARGS_FLAG_BOOL(makeargs_nocolor, "Removes colors from output",       \
-												 "--nocolor", "--nocolor")
+			MAKEARGS_FLAG_SET(makeargs_color.state, MAKEARGS_COLOR_OFF,              \
+												"Removes colors from output", "--nocolor",             \
+												"--nocolor")
 #	endif
 
 /// an X macro list for additional flags
 /// MAKEARGS_FLAG_FUNC(func, description, usage, flags...)
 /// MAKEARGS_FLAG_BOOL(var, description, usage, flags...)
 /// MAKEARGS_FLAG_LIST(list, description, usage, flags...)
+/// MAKEARGS_FLAG_SET(var, value, description, usage, flags...)
 #	ifndef MAKEARGS_CUSTOM_FLAGS
 #		define MAKEARGS_CUSTOM_FLAGS
 #	endif
@@ -201,14 +204,41 @@ MAKEARGS_DEF size_t makeargs_run_targets(const size_t argc, const char** argv);
 #	define MAKEARGS_TERM_GREEN "\x1b[32m"
 #	define MAKEARGS_TERM_YELLOW "\x1b[33m"
 
+#	ifndef MAKEARGS_GETENV
+#		define MAKEARGS_GETENV getenv
+#	endif
+
+typedef struct
+{
+	enum _makeargs_color_e
+	{
+		MAKEARGS_COLOR_AUTO,
+		MAKEARGS_COLOR_ON,
+		MAKEARGS_COLOR_OFF,
+	} state;
+} makeargs_color_t;
+
 #	ifdef MAKEARGS_NOCOLOR
-static bool makeargs_nocolor = true;
+static makeargs_color_t makeargs_color = {MAKEARGS_COLOR_OFF};
 #		define MAKEARGS_COLOR_STR(color, str) str
 #	else
-static bool makeargs_nocolor = false;
+static makeargs_color_t makeargs_color = {MAKEARGS_COLOR_AUTO};
+
+MAKEARGS_DEF bool _makeargs_use_color(void)
+{
+	if (makeargs_color.state == MAKEARGS_COLOR_AUTO)
+	{
+		const char* no_color = MAKEARGS_GETENV("NO_COLOR");
+		makeargs_color.state = (no_color != NULL && no_color[0] != '\0')
+															 ? MAKEARGS_COLOR_OFF
+															 : MAKEARGS_COLOR_ON;
+	}
+
+	return makeargs_color.state == MAKEARGS_COLOR_ON;
+}
 
 #		define MAKEARGS_COLOR_STR(color, str) \
-			makeargs_nocolor ? str : color str MAKEARGS_TERM_RESET
+			(_makeargs_use_color() ? color str MAKEARGS_TERM_RESET : str)
 #	endif
 
 #	define MAKEARGS_PRINT(...)          \
@@ -406,12 +436,15 @@ MAKEARGS_DEF void makeargs_help(const char* argv0)
 		MAKEARGS_FLAG_DESCRIBE(description, usage)
 #	define MAKEARGS_FLAG_FUNC(_, description, usage, ...) \
 		MAKEARGS_FLAG_DESCRIBE(description, usage)
+#	define MAKEARGS_FLAG_SET(var, value, description, usage, ...) \
+		MAKEARGS_FLAG_DESCRIBE(description, usage)
 
 	MAKEARGS_FLAGS
 	MAKEARGS_CUSTOM_FLAGS
 #	undef MAKEARGS_FLAG_FUNC
 #	undef MAKEARGS_FLAG_BOOL
 #	undef MAKEARGS_FLAG_LIST
+#	undef MAKEARGS_FLAG_SET
 #	undef MAKEARGS_FLAG_DESCRIBE
 }
 
@@ -531,11 +564,6 @@ MAKEARGS_DEF void makeargs_getenv(void)
 	for (char** env = MAKEARGS_ENVIRON; *env != NULL; env++)
 	{
 		makeargs_set_from_var(*env);
-
-		if (MAKEARGS_STRCMP(*env, "NO_COLOR=1") == 0)
-		{
-			makeargs_nocolor = true;
-		}
 	}
 }
 
@@ -745,6 +773,7 @@ MAKEARGS_DEF void _makeargs_skip_if_list_flag(const char** argv, size_t* i)
 {
 #	define MAKEARGS_FLAG_BOOL(...)
 #	define MAKEARGS_FLAG_FUNC(...)
+#	define MAKEARGS_FLAG_SET(...)
 #	define MAKEARGS_FLAG_LIST(list, description, usage, ...)                    \
 		else if (_array_contains(argv[*i], MAKEARGS_PARAM_STR_ARRAY(__VA_ARGS__))) \
 		{                                                                          \
@@ -759,6 +788,7 @@ MAKEARGS_DEF void _makeargs_skip_if_list_flag(const char** argv, size_t* i)
 #	undef MAKEARGS_FLAG_BOOL
 #	undef MAKEARGS_FLAG_FUNC
 #	undef MAKEARGS_FLAG_LIST
+#	undef MAKEARGS_FLAG_SET
 }
 
 MAKEARGS_DEF size_t makeargs_set_flags(const size_t argc, const char** argv)
@@ -781,6 +811,11 @@ MAKEARGS_DEF size_t makeargs_set_flags(const size_t argc, const char** argv)
 		else if (_array_contains(argv[i], MAKEARGS_PARAM_STR_ARRAY(__VA_ARGS__))) \
 		{                                                                         \
 			makeargs_list();                                                        \
+		}
+#	define MAKEARGS_FLAG_SET(var, value, description, usage, ...)              \
+		else if (_array_contains(argv[i], MAKEARGS_PARAM_STR_ARRAY(__VA_ARGS__))) \
+		{                                                                         \
+			var = value;                                                            \
 		}
 #	define MAKEARGS_FLAG_BOOL(var, description, _, ...)                        \
 		else if (_array_contains(argv[i], MAKEARGS_PARAM_STR_ARRAY(__VA_ARGS__))) \
@@ -814,6 +849,7 @@ MAKEARGS_DEF size_t makeargs_set_flags(const size_t argc, const char** argv)
 #	undef MAKEARGS_FLAG_BOOL
 #	undef MAKEARGS_FLAG_FUNC
 #	undef MAKEARGS_FLAG_LIST
+#	undef MAKEARGS_FLAG_SET
 		i++;
 	}
 
