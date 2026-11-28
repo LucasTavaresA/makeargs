@@ -7,7 +7,7 @@
 
 void snap()
 {
-	BT_RUNF("%s foo > " OUT " 2>&1", makeargs_get("self"));
+	bt_systemf("%s foo > " OUT " 2>&1", makeargs_get("self"));
 	system("diff " OUT " expected");
 }
 

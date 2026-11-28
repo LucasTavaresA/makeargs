@@ -26,9 +26,9 @@ void flag()
 
 void snap()
 {
-	BT_RUNF("%s setname > " OUT " 2>&1", makeargs_get("self"));
-	BT_RUNF("%s argname >> " OUT " 2>&1", makeargs_get("self"));
-	BT_RUNF("%s flag >> " OUT " 2>&1", makeargs_get("self"));
+	bt_systemf("%s setname > " OUT " 2>&1", makeargs_get("self"));
+	bt_systemf("%s argname >> " OUT " 2>&1", makeargs_get("self"));
+	bt_systemf("%s flag >> " OUT " 2>&1", makeargs_get("self"));
 	system("diff " OUT " expected");
 }
 

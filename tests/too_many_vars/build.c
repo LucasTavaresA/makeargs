@@ -8,8 +8,8 @@
 
 void snap()
 {
-	BT_RUNF("%s ONE=one TWO=two THREE=three FOUR=four > " OUT " 2>&1",
-					makeargs_get("self"));
+	bt_systemf("%s ONE=one TWO=two THREE=three FOUR=four > " OUT " 2>&1",
+						 makeargs_get("self"));
 	system("diff " OUT " expected");
 }
 

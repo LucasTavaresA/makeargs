@@ -30,7 +30,7 @@ void build()
 
 void build_everything()
 {
-	BT_RUNF("%s build >> " OUT " 2>&1", makeargs_get("self"));
+	bt_systemf("%s build >> " OUT " 2>&1", makeargs_get("self"));
 }
 
 void snap()

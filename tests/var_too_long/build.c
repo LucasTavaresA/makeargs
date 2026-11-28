@@ -27,9 +27,9 @@ void setname()
 
 void snap()
 {
-	BT_RUNF("%s append > " OUT " 2>&1", makeargs_get("self"));
-	BT_RUNF("%s setname >> " OUT " 2>&1", makeargs_get("self"));
-	BT_RUNF("%s setval >> " OUT " 2>&1", makeargs_get("self"));
+	bt_systemf("%s append > " OUT " 2>&1", makeargs_get("self"));
+	bt_systemf("%s setname >> " OUT " 2>&1", makeargs_get("self"));
+	bt_systemf("%s setval >> " OUT " 2>&1", makeargs_get("self"));
 	system("diff " OUT " expected");
 }
 

@@ -11,9 +11,9 @@ void buildc() {}
 
 void snap()
 {
-	BT_RUNF("%s builda > " OUT " 2>&1", makeargs_get("self"));
-	BT_RUNF("%s buildb >> " OUT " 2>&1", makeargs_get("self"));
-	BT_RUNF("%s buildc >> " OUT " 2>&1", makeargs_get("self"));
+	bt_systemf("%s builda > " OUT " 2>&1", makeargs_get("self"));
+	bt_systemf("%s buildb >> " OUT " 2>&1", makeargs_get("self"));
+	bt_systemf("%s buildc >> " OUT " 2>&1", makeargs_get("self"));
 	system("diff " OUT " expected");
 }
 

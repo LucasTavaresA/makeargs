@@ -25,7 +25,7 @@ void top()
 
 void build_top()
 {
-	BT_RUNF("%s top >> " OUT " 2>&1", makeargs_get("self"));
+	bt_systemf("%s top >> " OUT " 2>&1", makeargs_get("self"));
 }
 
 void snap()

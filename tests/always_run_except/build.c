@@ -33,15 +33,15 @@ void out3()
 void snap()
 {
 	system("rm -f out1.txt");
-	BT_RUNF("%s -B -o out1.txt all > " OUT " 2>&1", makeargs_get("self"));
+	bt_systemf("%s -B -o out1.txt all > " OUT " 2>&1", makeargs_get("self"));
 
 	system("rm -f out1.txt");
-	BT_RUNF("%s -B -o out1.txt -W out1.txt all >> " OUT " 2>&1",
-					makeargs_get("self"));
+	bt_systemf("%s -B -o out1.txt -W out1.txt all >> " OUT " 2>&1",
+						 makeargs_get("self"));
 
 	system("rm -f out1.txt");
-	BT_RUNF("%s -B -W out1.txt -o out1.txt all >> " OUT " 2>&1",
-					makeargs_get("self"));
+	bt_systemf("%s -B -W out1.txt -o out1.txt all >> " OUT " 2>&1",
+						 makeargs_get("self"));
 
 	system("diff " OUT " expected");
 }
