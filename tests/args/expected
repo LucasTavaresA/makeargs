@@ -24,7 +24,6 @@ build()
 --------------------------------------------------------------------------------
 ./test build run 
 build()
-build()
 run()
 3 <- makeargs_run_targets()
 3 <- makeargs_set_vars()
@@ -55,7 +54,6 @@ build()
 3 <- makeargs_set_vars()
 --------------------------------------------------------------------------------
 ./test build run -- -s 
-build()
 build()
 run()
 4 <- makeargs_run_targets()

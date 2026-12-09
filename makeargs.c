@@ -113,16 +113,16 @@ MAKEARGS_DEF size_t makeargs_run_targets(const size_t argc, const char** argv);
 /// You can override the default values like this:
 ///
 /// makeargs_add_target(target_func, .output = "foo.o", .description = "bar").
-#define makeargs_add_target(target, ...)                            \
-	MAKEARGS__IGNORE_INIT_OVERRIDES(                                  \
-			makeargs__add_target((makeargs__target_t){.name = #target,    \
-																								.function = target, \
-																								.description = "",  \
-																								.output = "",       \
-																								.deps_count = 0,    \
-																								.deps = {NULL},     \
-																								.visited = false,   \
-																								__VA_ARGS__}))
+#define makeargs_add_target(target, ...)                   \
+	MAKEARGS__IGNORE_INIT_OVERRIDES(makeargs__add_target(    \
+			(makeargs__target_t){.name = #target,                \
+													 .function = target,             \
+													 .description = "",              \
+													 .output = "",                   \
+													 .deps_count = 0,                \
+													 .deps = {NULL},                 \
+													 .visit = {MAKEARGS__UNVISITED}, \
+													 __VA_ARGS__}))
 
 #ifdef MAKEARGS_IMPLEMENTATION
 /// makeargs will stop parsing at this separator
@@ -373,13 +373,23 @@ static bool makeargs_silent = false;
 
 typedef struct
 {
+	enum makeargs__visit_e
+	{
+		MAKEARGS__UNVISITED,
+		MAKEARGS__VISITING,
+		MAKEARGS__VISITED,
+	} state;
+} makeargs__visit_t;
+
+typedef struct
+{
 	const char* name;
 	void (*function)(void);
 	const char* description;
 	const char* output;
 	size_t deps_count;
 	const char* deps[MAKEARGS_MAX_VARS];
-	bool visited;
+	makeargs__visit_t visit;
 } makeargs__target_t;
 
 /// Helper macro to define dependencies inside makeargs_add_target().
@@ -693,7 +703,12 @@ MAKEARGS_DEF void makeargs__build_deps(const size_t deps_count,
 				continue;
 			}
 
-			if (t->visited)
+			if (t->visit.state == MAKEARGS__VISITED)
+			{
+				continue;
+			}
+
+			if (t->visit.state == MAKEARGS__VISITING)
 			{
 				MAKEARGS_PRINT(
 						MAKEARGS_STDERR,
@@ -711,7 +726,7 @@ MAKEARGS_DEF void makeargs__build_deps(const size_t deps_count,
 				MAKEARGS_HALT(MAKEARGS_EXIT_CONFIG, "%s", t->output);
 			}
 
-			t->visited = true;
+			t->visit.state = MAKEARGS__VISITING;
 			MAKEARGS_ASSERT(
 					MAKEARGS_EXIT_CONFIG, makeargs_deps_depth < MAKEARGS_MAX_VARS,
 					"%s: too many nested dependencies, increase MAKEARGS_MAX_VARS!",
@@ -725,7 +740,7 @@ MAKEARGS_DEF void makeargs__build_deps(const size_t deps_count,
 			}
 
 			makeargs_deps_depth--;
-			t->visited = false;
+			t->visit.state = MAKEARGS__VISITED;
 		}
 	}
 }
@@ -897,6 +912,11 @@ MAKEARGS_DEF size_t makeargs_run_targets(const size_t argc, const char** argv)
 		return 1;
 	}
 
+	for (size_t j = 0; j < makeargs__targets_count; ++j)
+	{
+		makeargs__targets[j].visit.state = MAKEARGS__UNVISITED;
+	}
+
 	size_t i = 1;
 
 	while (i < argc)
@@ -935,6 +955,7 @@ MAKEARGS_DEF size_t makeargs_run_targets(const size_t argc, const char** argv)
 				MAKEARGS_TARGET_CALL(t)
 			}
 
+			t->visit.state = MAKEARGS__VISITED;
 			break;
 		}
 
